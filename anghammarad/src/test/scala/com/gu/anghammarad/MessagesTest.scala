@@ -171,6 +171,42 @@ class MessagesTest extends AnyFreeSpec with Matchers with EitherValues {
         message.cardJson should (include(notification.sourceSystem) and include("Anghammarad"))
       }
     }
+
+    "if a thread key is present" - {
+      val notification = testNotification("subject", "message").copy(threadKey = Some("my-thread"))
+
+      "is valid JSON with the thread key in the thread field" in {
+        val json = parse(hangoutMessage(notification).cardJson).value
+        json.hcursor.downField("thread").get[String]("threadKey").value shouldEqual "my-thread"
+      }
+
+      "passes the thread key on in the message" in {
+        hangoutMessage(notification).threadKey shouldEqual Some("my-thread")
+      }
+    }
+
+    "if no thread key is present" - {
+      val notification = testNotification("subject", "message")
+
+      "is valid JSON without a thread field" in {
+        val json = parse(hangoutMessage(notification).cardJson).value
+        json.hcursor.downField("thread").succeeded shouldBe false
+      }
+    }
+  }
+
+  "HangoutsService.endpointFor" - {
+    val webhook = "https://chat.googleapis.com/v1/spaces/S/messages?key=k&token=t"
+
+    "adds the reply fallback option if a thread key is present" in {
+      val endpoint = HangoutsService.webhookEndpoint(webhook, HangoutMessage("{}", Some("my-thread")))
+      endpoint.toString shouldEqual s"$webhook&messageReplyOption=REPLY_MESSAGE_FALLBACK_TO_NEW_THREAD"
+    }
+
+    "leaves the webhook unchanged if no thread key is present" in {
+      val endpoint = HangoutsService.webhookEndpoint(webhook, HangoutMessage("{}", None))
+      endpoint.toString shouldEqual webhook
+    }
   }
 
   def testNotification(subject: String, message: String, actions: Action*): Notification = {

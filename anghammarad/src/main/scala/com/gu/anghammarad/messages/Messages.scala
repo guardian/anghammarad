@@ -118,11 +118,22 @@ object Messages {
          |        }${buttonJson(notification.actions)}
          |      ]
          |    }
-         |  ]
+         |  ]${threadKeyJson(notification.threadKey)}
          |}
          |""".stripMargin
+
     HangoutMessage(json, notification.threadKey)
   }
+
+  private def threadKeyJson(threadKey: Option[String]): String =
+    threadKey match
+      case None => ""
+      case Some(threadKey) =>
+        s""",
+           |"thread": {
+           |  "threadKey": ${Json.fromString(threadKey)}
+           |}
+           |""".stripMargin
 
   private def buttonJson(actions: List[Action]): String = {
     if (actions.isEmpty) {

@@ -14,7 +14,10 @@ import scala.concurrent.duration.Duration
 
 object Main {
 
-  def sendNotificationUsingService(notification: Notification, stage: String): Unit = {
+  def sendNotificationUsingService(
+      notification: Notification,
+      stage: String
+  ): Unit = {
     val logger: Logger = LoggerFactory.getLogger(this.getClass)
 
     val sentMessages = for {
@@ -28,14 +31,17 @@ object Main {
         logger.error("Failed to send notification", err)
       case Success(sent) =>
         sent.map {
-          case (_, EmailAddress(email)) => s"Email: $email"
+          case (_, EmailAddress(email))   => s"Email: $email"
           case (_, HangoutsRoom(webhook)) => s"Hangouts webhook: $webhook"
         }
         logger.info(s"sent notification ${sent.mkString(",")}")
     }
   }
 
-  def sendNotificationUsingClient(notification: Notification, topicArn: String): Unit = {
+  def sendNotificationUsingClient(
+      notification: Notification,
+      topicArn: String
+  ): Unit = {
     val logger: Logger = LoggerFactory.getLogger(this.getClass)
 
     val sendNotice = Anghammarad.notify(notification, topicArn)
@@ -63,7 +69,8 @@ object Main {
           stage <- stageFromArguments(arguments)
           useClient <- useClientFromArguments(arguments)
         } yield useClient match {
-          case Some(topicArn) => sendNotificationUsingClient(notification, topicArn)
+          case Some(topicArn) =>
+            sendNotificationUsingClient(notification, topicArn)
           case None => sendNotificationUsingService(notification, stage)
         }
 
@@ -79,8 +86,28 @@ object Main {
           json <- parse(jsonStr).toTry
           notification <- Serialization.generateNotification(subject, json)
         } yield notification
-      case Specified(subject, message, actions, targets, Some(channel), source, _, _, threadKey) =>
-        Success(Notification(subject, message, actions, targets, channel, source, threadKey))
+      case Specified(
+            subject,
+            message,
+            actions,
+            targets,
+            Some(channel),
+            source,
+            _,
+            _,
+            threadKey
+          ) =>
+        Success(
+          Notification(
+            subject,
+            message,
+            actions,
+            targets,
+            channel,
+            source,
+            threadKey
+          )
+        )
       case s: Specified =>
         Fail("No channel provided")
       case InitialArgs =>

@@ -24,7 +24,10 @@ object Messages {
   private[anghammarad] val mdParser = Parser.builder(mdOptions).build
   private[anghammarad] val mdRenderer = HtmlRenderer.builder(mdOptions).build()
 
-  def createMessages(notification: Notification, addressees: List[(Channel, Contact)]): List[(Message, Contact)] = {
+  def createMessages(
+      notification: Notification,
+      addressees: List[(Channel, Contact)]
+  ): List[(Message, Contact)] = {
     addressees.map {
       case (Email, contact) =>
         emailMessage(notification) -> contact
@@ -33,14 +36,20 @@ object Messages {
     }
   }
 
-  def fallbackNotification(notification: Notification, err: Throwable): Notification = notification.copy(
+  def fallbackNotification(
+      notification: Notification,
+      err: Throwable
+  ): Notification = notification.copy(
     target = List(App("anghammarad")),
     channel = Preferred(HangoutsChat),
     subject = "Anghammarad failed to deliver a notification",
     message = failureMessage(notification, err)
   )
 
-  private def failureMessage(originalNotification: Notification, err: Throwable): String = {
+  private def failureMessage(
+      originalNotification: Notification,
+      err: Throwable
+  ): String = {
     s"""
        |Anghammarad's [config](https://github.com/guardian/anghammarad-config) is missing or incomplete for the following targets:
        |${originalNotification.target.mkString("\n")}.
@@ -70,20 +79,29 @@ object Messages {
              |
              |""".stripMargin
 
-        val htmlActions = notification.actions.map { action =>
-          s"[${action.cta}](${action.url})"
-        }.mkString("\n\n")
-        val plainTextActions = notification.actions.map { action =>
-          s"${action.cta} - ${action.url}"
-        }.mkString("\n\n")
+        val htmlActions = notification.actions
+          .map { action =>
+            s"[${action.cta}](${action.url})"
+          }
+          .mkString("\n\n")
+        val plainTextActions = notification.actions
+          .map { action =>
+            s"${action.cta} - ${action.url}"
+          }
+          .mkString("\n\n")
 
-        (notification.message + actionPrefix + htmlActions, notification.message + actionPrefix + plainTextActions)
+        (
+          notification.message + actionPrefix + htmlActions,
+          notification.message + actionPrefix + plainTextActions
+        )
       }
 
     val markdownWithNotice = markdown + anghammaradNotice(notification)
     val plaintextWithNotice = plaintext + anghammaradNotice(notification)
 
-    val html = mdRenderer.render(mdParser.parse(markdownWithNotice)).replace("\n", "<br>")
+    val html = mdRenderer
+      .render(mdParser.parse(markdownWithNotice))
+      .replace("\n", "<br>")
 
     EmailMessage(
       notification.subject,
@@ -93,13 +111,18 @@ object Messages {
   }
 
   def hangoutMessage(notification: Notification): HangoutMessage = {
-    val messageWithAnghammaradNotice = notification.message ++ anghammaradNotice(notification)
+    val messageWithAnghammaradNotice =
+      notification.message ++ anghammaradNotice(notification)
 
-    val html = mdRenderer.render(mdParser.parse(messageWithAnghammaradNotice))
+    val html = mdRenderer
+      .render(mdParser.parse(messageWithAnghammaradNotice))
       // hangouts chat supports a subset of tags that differs from the flexmark-generated HTML
-      .replace("<strong>", "<b>").replace("</strong>", "</b>")
-      .replace("<em>", "<i>").replace("</em>", "</i>")
-      .replace("<p>", "").replace("</p>", "<br>")
+      .replace("<strong>", "<b>")
+      .replace("</strong>", "</b>")
+      .replace("<em>", "<i>")
+      .replace("</em>", "</i>")
+      .replace("<p>", "")
+      .replace("</p>", "<br>")
 
     val json =
       s"""{

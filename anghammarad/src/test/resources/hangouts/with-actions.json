@@ -1,0 +1,46 @@
+{
+  "cards": [
+    {
+      "sections": [
+        {
+          "header": "subject",
+          "widgets": [
+            {
+              "textParagraph": {
+                "text": "message<br>\nThis message was sent by test via <a href=\"https://github.com/guardian/anghammarad\">Anghammarad</a>.<br>\n"
+              }
+            }
+          ]
+        },
+        {
+          "widgets": [
+            {
+              "buttons": [
+                {
+                  "textButton": {
+                    "text": "cta1",
+                    "onClick": {
+                      "openLink": {
+                        "url": "url1"
+                      }
+                    }
+                  }
+                },
+                {
+                  "textButton": {
+                    "text": "cta2",
+                    "onClick": {
+                      "openLink": {
+                        "url": "url2"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

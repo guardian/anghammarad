@@ -3,11 +3,14 @@ package com.gu.anghammarad
 import com.gu.anghammarad.messages.Messages._
 import com.gu.anghammarad.messages.{HangoutsService, Messages}
 import com.gu.anghammarad.models._
+import io.circe.Json
 import io.circe.parser._
 import org.scalatest.EitherValues
 import org.scalatest.freespec.AnyFreeSpec
 import org.scalatest.matchers.should.Matchers
 
+import scala.io.Source
+import scala.util.Using
 import scala.util.{Failure, Success}
 
 class MessagesTest extends AnyFreeSpec with Matchers with EitherValues {
@@ -208,6 +211,42 @@ class MessagesTest extends AnyFreeSpec with Matchers with EitherValues {
           "Anghammarad"
         ))
       }
+    }
+
+    "card JSON structure" - {
+      "with actions" in {
+        val notification = testNotification(
+          "subject",
+          "message",
+          Action("cta1", "url1"),
+          Action("cta2", "url2")
+        )
+        parse(hangoutMessage(notification).cardJson).value shouldEqual
+          loadJson("/hangouts/with-actions.json")
+      }
+
+      "without actions" in {
+        val notification = testNotification("subject", "message")
+        parse(hangoutMessage(notification).cardJson).value shouldEqual
+          loadJson("/hangouts/without-actions.json")
+      }
+
+      "escapes special characters in the subject, message and actions" in {
+        val notification = testNotification(
+          "Sub \"ject\"",
+          "Hello **bold** & <b>",
+          Action("Say \"hi\"", "https://example.com/?a=1&b=\"2\""),
+          Action("Two", "https://example.com/2")
+        )
+        parse(hangoutMessage(notification).cardJson).value shouldEqual
+          loadJson("/hangouts/escaping.json")
+      }
+    }
+  }
+
+  private def loadJson(resource: String): Json = {
+    Using.resource(Source.fromURL(getClass.getResource(resource))) { source =>
+      parse(source.mkString).value
     }
   }
 

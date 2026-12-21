@@ -1,0 +1,46 @@
+{
+  "cards": [
+    {
+      "sections": [
+        {
+          "header": "Sub \"ject\"",
+          "widgets": [
+            {
+              "textParagraph": {
+                "text": "Hello <b>bold</b> &amp; <b><br>\nThis message was sent by test via <a href=\"https://github.com/guardian/anghammarad\">Anghammarad</a>.<br>\n"
+              }
+            }
+          ]
+        },
+        {
+          "widgets": [
+            {
+              "buttons": [
+                {
+                  "textButton": {
+                    "text": "Say \"hi\"",
+                    "onClick": {
+                      "openLink": {
+                        "url": "https://example.com/?a=1&b=\"2\""
+                      }
+                    }
+                  }
+                },
+                {
+                  "textButton": {
+                    "text": "Two",
+                    "onClick": {
+                      "openLink": {
+                        "url": "https://example.com/2"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

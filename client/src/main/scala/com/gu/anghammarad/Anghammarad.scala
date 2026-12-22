@@ -13,6 +13,9 @@ object Anghammarad {
 
   /** Sends a notification using Anghammarad.
     *
+    * To group Hangouts messages into a thread, use one of the versions of this
+    * function that accepts a [[models.Notification]], and set its `threadKey`.
+    *
     * @param subject
     *   Used for the subject in emails and the heading of hangouts chat
     *   notifications
@@ -51,7 +54,9 @@ object Anghammarad {
       .builder()
       .topicArn(topicArn)
       .subject(subject)
-      .message(messageJson(message, sourceSystem, channel, target, actions))
+      .message(
+        messageJson(message, sourceSystem, channel, target, actions, None)
+      )
       .build()
     asScala(client.publish(request)).map(_.messageId)
   }
@@ -80,7 +85,8 @@ object Anghammarad {
           notification.sourceSystem,
           notification.channel,
           notification.target,
-          notification.actions
+          notification.actions,
+          notification.threadKey
         )
       )
       .build()
@@ -114,7 +120,8 @@ object Anghammarad {
           notification.sourceSystem,
           notification.channel,
           notification.target,
-          notification.actions
+          notification.actions,
+          notification.threadKey
         )
       )
       .build()

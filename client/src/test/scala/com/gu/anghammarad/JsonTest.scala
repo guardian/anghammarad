@@ -62,7 +62,8 @@ class JsonTest
         List(
           Action("cta1", "https://example.com/1"),
           Action("cta2", "https://example.com/2")
-        )
+        ),
+        Some("my-thread")
       )
       parse(result).value.spaces2SortKeys shouldEqual parse("""{
         "message": "message",
@@ -78,13 +79,20 @@ class JsonTest
         "actions": [
           { "cta": "cta1", "url": "https://example.com/1" },
           { "cta": "cta2", "url": "https://example.com/2" }
-        ]
+        ],
+        "threadKey": "my-thread"
       }""").value.spaces2SortKeys
+    }
+
+    "leaves out the thread key field if there is no thread key" in {
+      val json = parse(messageJson("message", "source", All, Nil, Nil, None))
+      json.value.hcursor.downField("threadKey").succeeded shouldEqual false
     }
 
     channelNames.foreach { case (channel, name) =>
       s"represents the $channel channel as '$name'" in {
-        val json = parse(messageJson("message", "source", channel, Nil, Nil))
+        val json =
+          parse(messageJson("message", "source", channel, Nil, Nil, None))
         json.value.hcursor.get[String]("channel").value shouldEqual name
       }
     }
@@ -94,12 +102,14 @@ class JsonTest
         (arbitrary[String], "message"),
         (arbitrary[String], "source"),
         (genTargetFields, "targetFields"),
-        (arbitrary[List[(String, String)]], "actionFields")
-      ) { (message, source, targetFields, actionFields) =>
+        (arbitrary[List[(String, String)]], "actionFields"),
+        (arbitrary[String], "threadKey")
+      ) { (message, source, targetFields, actionFields, threadKey) =>
         val targets = targetFields.map(_.target)
         val actions = actionFields.map { case (cta, url) => Action(cta, url) }
 
-        val result = messageJson(message, source, All, targets, actions)
+        val result =
+          messageJson(message, source, All, targets, actions, Some(threadKey))
 
         val expected = CirceJson.obj(
           "message" -> CirceJson.fromString(message),
@@ -114,7 +124,8 @@ class JsonTest
                 "cta" -> CirceJson.fromString(cta),
                 "url" -> CirceJson.fromString(url)
               )
-          })
+          }),
+          "threadKey" -> CirceJson.fromString(threadKey)
         )
         parse(result).value.spaces2SortKeys shouldEqual expected.spaces2SortKeys
       }
@@ -122,7 +133,8 @@ class JsonTest
 
     "uses the last target if there is more than one of the same type" in {
       val targets = List(Stack("first"), Stack("last"))
-      val json = parse(messageJson("message", "source", All, targets, Nil))
+      val json =
+        parse(messageJson("message", "source", All, targets, Nil, None))
       json.value.hcursor
         .downField("target")
         .get[String]("Stack")
@@ -136,7 +148,8 @@ class JsonTest
         null,
         All,
         List(Stack(null)),
-        List(Action(null, null))
+        List(Action(null, null)),
+        None
       )
       parse(result).value.spaces2SortKeys shouldEqual parse("""{
         "message": "",

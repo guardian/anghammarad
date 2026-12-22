@@ -10,7 +10,8 @@ object Json extends StrictLogging {
       sourceSystem: String,
       channel: RequestedChannel,
       targets: List[Target],
-      actions: List[Action]
+      actions: List[Action],
+      threadKey: Option[String]
   ): String = {
     val channelStr = channel match {
       case Email                   => "email"
@@ -19,13 +20,14 @@ object Json extends StrictLogging {
       case Preferred(Email)        => "prefer email"
       case Preferred(HangoutsChat) => "prefer hangouts"
     }
-    new JSONObject()
+    val json = new JSONObject()
       .put("message", nullToEmpty(message))
       .put("sender", nullToEmpty(sourceSystem))
       .put("channel", channelStr)
       .put("target", targetJson(targets))
       .put("actions", actionsJson(actions))
-      .toString
+    threadKey.foreach(json.put("threadKey", _))
+    json.toString
   }
 
   private def targetJson(targets: List[Target]): JSONObject =

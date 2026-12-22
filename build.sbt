@@ -1,29 +1,29 @@
 import sbtrelease.ReleaseStateTransformations.*
 import sbtversionpolicy.withsbtrelease.ReleaseVersion
 
+ThisBuild / scalaVersion := "3.3.9"
+ThisBuild / crossScalaVersions := Seq("2.13.18", scalaVersion.value)
+ThisBuild / scalacOptions ++= Seq(
+  "-deprecation",
+  "-Xfatal-warnings",
+  "-encoding",
+  "UTF-8",
+  "-release:11"
+)
+// sonatype metadata
+ThisBuild / organization := "com.gu"
+ThisBuild / licenses := Seq(License.Apache2)
+
 val assemblySettings = Seq(
   assembly / assemblyMergeStrategy := {
     case path if path.endsWith("module-info.class") => MergeStrategy.last
-    case PathList("META-INF", "io.netty.versions.properties") => MergeStrategy.first //see https://github.com/sbt/sbt-assembly/issues/362
+    case PathList("META-INF", "io.netty.versions.properties") =>
+      MergeStrategy.first // see https://github.com/sbt/sbt-assembly/issues/362
     case x =>
       val oldStrategy = (assembly / assemblyMergeStrategy).value
       oldStrategy(x)
   }
 )
-
-inThisBuild(Seq(
-  scalaVersion := "3.3.9",
-  crossScalaVersions := Seq("2.13.18", scalaVersion.value),
-  scalacOptions ++= Seq(
-    "-deprecation",
-    "-Xfatal-warnings",
-    "-encoding", "UTF-8",
-    "-release:11",
-  ),
-  // sonatype metadata
-  organization := "com.gu",
-  licenses := Seq(License.Apache2),
-))
 
 val awsSdkVersion = "2.59.9"
 val circeVersion = "0.14.16"
@@ -49,9 +49,11 @@ lazy val root = project
       commitReleaseVersion,
       tagRelease,
       setNextVersion,
-      commitNextVersion,
+      commitNextVersion
     ),
-    releaseVersion := ReleaseVersion.fromAggregatedAssessedCompatibilityWithLatestRelease().value,
+    releaseVersion := ReleaseVersion
+      .fromAggregatedAssessedCompatibilityWithLatestRelease()
+      .value
   )
   .aggregate(anghammarad, client, common, dev)
 
@@ -74,7 +76,7 @@ lazy val client = project
       "com.typesafe.scala-logging" %% "scala-logging" % scalaLoggingVersion,
       "org.scalatest" %% "scalatest" % scalaTestVersion % Test
     ),
-    assemblySettings,
+    assemblySettings
   )
 
 lazy val anghammarad = project
@@ -103,7 +105,7 @@ lazy val anghammarad = project
     ),
     assembly / assemblyOutputPath := file("anghammarad/anghammarad.jar"),
     assemblySettings,
-    publish / skip := true,
+    publish / skip := true
   )
 
 lazy val dev = project
@@ -113,6 +115,6 @@ lazy val dev = project
       "com.github.scopt" %% "scopt" % "4.1.0"
     ),
     assemblySettings,
-    publish / skip := true,
+    publish / skip := true
   )
   .dependsOn(common, anghammarad, client)

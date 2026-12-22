@@ -4,7 +4,6 @@ import com.gu.anghammarad.models._
 import org.scalatest.freespec.AnyFreeSpec
 import org.scalatest.matchers.should.Matchers
 
-
 class TargetsTest extends AnyFreeSpec with Matchers {
   import com.gu.anghammarad.common.Targets._
 
@@ -14,7 +13,9 @@ class TargetsTest extends AnyFreeSpec with Matchers {
     }
 
     "returns true if AwsAccount is enquired about and present" in {
-      includesAwsAccount(List(AwsAccount("123456789"), App("app"))) shouldBe true
+      includesAwsAccount(
+        List(AwsAccount("123456789"), App("app"))
+      ) shouldBe true
     }
   }
 
@@ -54,7 +55,10 @@ class TargetsTest extends AnyFreeSpec with Matchers {
     }
 
     "returns true if the stages match among other targets" in {
-      stageMatches(List(App("app"), Stage("PROD")), List(Stage("PROD"), Stack("stack"))) shouldBe true
+      stageMatches(
+        List(App("app"), Stage("PROD")),
+        List(Stage("PROD"), Stack("stack"))
+      ) shouldBe true
     }
 
     "returns false if the stages do not match" in {
@@ -62,33 +66,54 @@ class TargetsTest extends AnyFreeSpec with Matchers {
     }
 
     "returns false if the stages do not match among other targets" in {
-      stageMatches(List(App("app"), Stage("stage")), List(Stage("PROD"), Stack("stack"))) shouldBe false
+      stageMatches(
+        List(App("app"), Stage("stage")),
+        List(Stage("PROD"), Stack("stack"))
+      ) shouldBe false
     }
 
     "returns true if multiple stages are present as long as there is an overlap" in {
-      stageMatches(List(Stage("stage1"), Stage("stage2")), List(Stage("stage1"))) shouldBe true
+      stageMatches(
+        List(Stage("stage1"), Stage("stage2")),
+        List(Stage("stage1"))
+      ) shouldBe true
     }
   }
 
   "awsAccountMatches" - {
     "returns true if the AWS Accounts match" in {
-      awsAccountMatches(List(AwsAccount("123456789")), List(AwsAccount("123456789"))) shouldBe true
+      awsAccountMatches(
+        List(AwsAccount("123456789")),
+        List(AwsAccount("123456789"))
+      ) shouldBe true
     }
 
     "returns true if the AWS Accounts match among other targets" in {
-      awsAccountMatches(List(App("app"), AwsAccount("123456789")), List(AwsAccount("123456789"), Stack("stack"))) shouldBe true
+      awsAccountMatches(
+        List(App("app"), AwsAccount("123456789")),
+        List(AwsAccount("123456789"), Stack("stack"))
+      ) shouldBe true
     }
 
     "returns false if the AWS Accounts do not match" in {
-      awsAccountMatches(List(AwsAccount("111111111")), List(AwsAccount("123456789"))) shouldBe false
+      awsAccountMatches(
+        List(AwsAccount("111111111")),
+        List(AwsAccount("123456789"))
+      ) shouldBe false
     }
 
     "returns false if the AWS Accounts do not match among other targets" in {
-      awsAccountMatches(List(App("app"), Stage("stage")), List(AwsAccount("123456789"), Stack("stack"))) shouldBe false
+      awsAccountMatches(
+        List(App("app"), Stage("stage")),
+        List(AwsAccount("123456789"), Stack("stack"))
+      ) shouldBe false
     }
 
     "returns true if multiple AWS Accounts are present as long as there is an overlap" in {
-      awsAccountMatches(List(AwsAccount("123456789"), AwsAccount("111111111")), List(AwsAccount("123456789"))) shouldBe true
+      awsAccountMatches(
+        List(AwsAccount("123456789"), AwsAccount("111111111")),
+        List(AwsAccount("123456789"))
+      ) shouldBe true
     }
   }
 
@@ -98,7 +123,10 @@ class TargetsTest extends AnyFreeSpec with Matchers {
     }
 
     "returns true if the Stacks match among other targets" in {
-      stackMatches(List(App("app"), Stack("stack")), List(AwsAccount("123456789"), Stack("stack"))) shouldBe true
+      stackMatches(
+        List(App("app"), Stack("stack")),
+        List(AwsAccount("123456789"), Stack("stack"))
+      ) shouldBe true
     }
 
     "returns false if the Stacks do not match" in {
@@ -106,11 +134,17 @@ class TargetsTest extends AnyFreeSpec with Matchers {
     }
 
     "returns false if the Stacks do not match among other targets" in {
-      stackMatches(List(App("app"), Stack("stack1")), List(Stack("stack2"), AwsAccount("123456789"))) shouldBe false
+      stackMatches(
+        List(App("app"), Stack("stack1")),
+        List(Stack("stack2"), AwsAccount("123456789"))
+      ) shouldBe false
     }
 
     "returns true if multiple Stacks are present as long as there is an overlap" in {
-      stackMatches(List(Stack("stack1"), Stack("stack2")), List(Stack("stack1"))) shouldBe true
+      stackMatches(
+        List(Stack("stack1"), Stack("stack2")),
+        List(Stack("stack1"))
+      ) shouldBe true
     }
   }
 
@@ -120,7 +154,10 @@ class TargetsTest extends AnyFreeSpec with Matchers {
     }
 
     "returns true if the Apps match among other targets" in {
-      appMatches(List(App("app"), Stack("stack")), List(AwsAccount("123456789"), App("app"))) shouldBe true
+      appMatches(
+        List(App("app"), Stack("stack")),
+        List(AwsAccount("123456789"), App("app"))
+      ) shouldBe true
     }
 
     "returns false if the Apps do not match" in {
@@ -128,33 +165,54 @@ class TargetsTest extends AnyFreeSpec with Matchers {
     }
 
     "returns false if the Apps do not match among other targets" in {
-      appMatches(List(Stack("stack"), App("app1")), List(App("app2"), AwsAccount("123456789"))) shouldBe false
+      appMatches(
+        List(Stack("stack"), App("app1")),
+        List(App("app2"), AwsAccount("123456789"))
+      ) shouldBe false
     }
 
     "returns true if multiple Apps are present as long as there is an overlap" in {
-      appMatches(List(App("app1"), App("app2")), List(App("app1"))) shouldBe true
+      appMatches(
+        List(App("app1"), App("app2")),
+        List(App("app1"))
+      ) shouldBe true
     }
   }
 
   "githubTeamSlugMatches" - {
     "returns true if the Slugs match" in {
-      githubTeamSlugMatches(List(GithubTeamSlug("slugs")), List(GithubTeamSlug("slugs"))) shouldBe true
+      githubTeamSlugMatches(
+        List(GithubTeamSlug("slugs")),
+        List(GithubTeamSlug("slugs"))
+      ) shouldBe true
     }
 
     "returns true if the Slugs match among other targets" in {
-      githubTeamSlugMatches(List(GithubTeamSlug("slugs"), Stack("stack")), List(AwsAccount("123456789"), GithubTeamSlug("slugs"))) shouldBe true
+      githubTeamSlugMatches(
+        List(GithubTeamSlug("slugs"), Stack("stack")),
+        List(AwsAccount("123456789"), GithubTeamSlug("slugs"))
+      ) shouldBe true
     }
 
     "returns false if the Slugs do not match" in {
-      githubTeamSlugMatches(List(GithubTeamSlug("slugs1")), List(GithubTeamSlug("slugs2"))) shouldBe false
+      githubTeamSlugMatches(
+        List(GithubTeamSlug("slugs1")),
+        List(GithubTeamSlug("slugs2"))
+      ) shouldBe false
     }
 
     "returns false if the Slugs do not match among other targets" in {
-      githubTeamSlugMatches(List(Stack("stack"), GithubTeamSlug("slugs1")), List(GithubTeamSlug("slugs2"), AwsAccount("123456789"))) shouldBe false
+      githubTeamSlugMatches(
+        List(Stack("stack"), GithubTeamSlug("slugs1")),
+        List(GithubTeamSlug("slugs2"), AwsAccount("123456789"))
+      ) shouldBe false
     }
 
     "returns true if multiple Slugs are present as long as there is an overlap" in {
-      githubTeamSlugMatches(List(GithubTeamSlug("slugs1"), GithubTeamSlug("slugs2")), List(GithubTeamSlug("slugs1"))) shouldBe true
+      githubTeamSlugMatches(
+        List(GithubTeamSlug("slugs1"), GithubTeamSlug("slugs2")),
+        List(GithubTeamSlug("slugs1"))
+      ) shouldBe true
     }
   }
 
@@ -168,7 +226,10 @@ class TargetsTest extends AnyFreeSpec with Matchers {
         Mapping(List(App("app")), expected),
         Mapping(List(Stack("stack"), AwsAccount("123456789")), unexpected)
       )
-      sortMappingsByTargets(targets, mappings).head.contacts shouldEqual expected
+      sortMappingsByTargets(
+        targets,
+        mappings
+      ).head.contacts shouldEqual expected
     }
 
     "non-matching app goes after matching stage and aws account" in {
@@ -177,7 +238,10 @@ class TargetsTest extends AnyFreeSpec with Matchers {
         Mapping(List(App("app2")), unexpected),
         Mapping(List(Stack("stack"), AwsAccount("123456789")), expected)
       )
-      sortMappingsByTargets(targets, mappings).head.contacts shouldEqual expected
+      sortMappingsByTargets(
+        targets,
+        mappings
+      ).head.contacts shouldEqual expected
     }
 
     "matching stack goes before matching aws account" in {
@@ -186,7 +250,10 @@ class TargetsTest extends AnyFreeSpec with Matchers {
         Mapping(List(Stack("stack")), expected),
         Mapping(List(AwsAccount("123456789")), unexpected)
       )
-      sortMappingsByTargets(targets, mappings).head.contacts shouldEqual expected
+      sortMappingsByTargets(
+        targets,
+        mappings
+      ).head.contacts shouldEqual expected
     }
 
     "non-matching stack goes after matching aws account" in {
@@ -195,25 +262,34 @@ class TargetsTest extends AnyFreeSpec with Matchers {
         Mapping(List(Stack("stack2")), unexpected),
         Mapping(List(AwsAccount("123456789")), expected)
       )
-      sortMappingsByTargets(targets, mappings).head.contacts shouldEqual expected
+      sortMappingsByTargets(
+        targets,
+        mappings
+      ).head.contacts shouldEqual expected
     }
 
     "PROD stage in mappings determines priority if two otherwise equivalent matches are found" in {
       val targets = List(App("app"))
       val mappings = List(
         Mapping(List(App("app"), Stage("PROD")), expected),
-        Mapping(List(App("app"), Stage("CODE")), unexpected),
+        Mapping(List(App("app"), Stage("CODE")), unexpected)
       )
-      sortMappingsByTargets(targets, mappings).head.contacts shouldEqual expected
+      sortMappingsByTargets(
+        targets,
+        mappings
+      ).head.contacts shouldEqual expected
     }
 
     "Lack of stage in mappings gets priority over a specific CODE mapping if two otherwise equivalent matches are found" in {
       val targets = List(App("app"))
       val mappings = List(
         Mapping(List(App("app")), expected),
-        Mapping(List(App("app"), Stage("CODE")), unexpected),
+        Mapping(List(App("app"), Stage("CODE")), unexpected)
       )
-      sortMappingsByTargets(targets, mappings).head.contacts shouldEqual expected
+      sortMappingsByTargets(
+        targets,
+        mappings
+      ).head.contacts shouldEqual expected
     }
 
   }

@@ -6,16 +6,20 @@ import com.gu.anghammarad.models._
 
 import scala.util.Try
 
-
 object SendMessages {
-  def sendAll(config: Configuration, toSend: List[(Message, Contact)]): Try[Unit] = {
-    toSend.traverseT {
-      case (message: EmailMessage, EmailAddress(address)) =>
-        EmailService.sendEmail(config.emailSender, address, message)
-      case (message: HangoutMessage, HangoutsRoom(webhook)) =>
-        HangoutsService.sendHangoutsMessage(webhook, message)
-      case (message, contact) =>
-        Fail(s"Invalid recipients, cannot send $message to $contact")
-    }.map(_ => ())
+  def sendAll(
+      config: Configuration,
+      toSend: List[(Message, Contact)]
+  ): Try[Unit] = {
+    toSend
+      .traverseT {
+        case (message: EmailMessage, EmailAddress(address)) =>
+          EmailService.sendEmail(config.emailSender, address, message)
+        case (message: HangoutMessage, HangoutsRoom(webhook)) =>
+          HangoutsService.sendHangoutsMessage(webhook, message)
+        case (message, contact) =>
+          Fail(s"Invalid recipients, cannot send $message to $contact")
+      }
+      .map(_ => ())
   }
 }

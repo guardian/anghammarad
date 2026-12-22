@@ -20,38 +20,38 @@ case class EmailAddress(address: String) extends Contact
 case class HangoutsRoom(webhook: String) extends Contact
 
 case class Configuration(
-  emailDomain: String,
-  emailSender: String,
-  mappings: List[Mapping]
+    emailDomain: String,
+    emailSender: String,
+    mappings: List[Mapping]
 )
 
 case class Mapping(
-  targets: List[Target],
-  contacts: List[Contact]
+    targets: List[Target],
+    contacts: List[Contact]
 )
 
 sealed trait Message
 case class EmailMessage(
-  subject: String,
-  plainText: String,
-  html: String
+    subject: String,
+    plainText: String,
+    html: String
 ) extends Message
 case class HangoutMessage(
-  cardJson: String,
-  threadKey: Option[String]
+    cardJson: String,
+    threadKey: Option[String]
 ) extends Message
 
 case class Notification(
-  subject: String,
-  message: String,
-  actions: List[Action],
-  target: List[Target],
-  channel: RequestedChannel,
-  sourceSystem: String,
-  threadKey: Option[String] = None // only used for Hangouts messages
+    subject: String,
+    message: String,
+    actions: List[Action],
+    target: List[Target],
+    channel: RequestedChannel,
+    sourceSystem: String,
+    threadKey: Option[String] = None // only used for Hangouts messages
 )
 
 case class Action(
-  cta: String,
-  url: String
+    cta: String,
+    url: String
 )

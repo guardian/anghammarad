@@ -11,7 +11,6 @@ import scala.util.{Success, Try}
 import scala.jdk.CollectionConverters._
 import scala.collection.compat._
 
-
 object Serialization {
   def parseConfig(config: String): Try[Configuration] = {
     for {
@@ -42,7 +41,7 @@ object Serialization {
   def parseNotification(snsEvent: SNSEvent): Try[Notification] = {
     val maybeSns = snsEvent.getRecords.asScala.toList match {
       case singleRecord :: Nil => Success(singleRecord.getSNS)
-      case _ => Fail(s"Found multiple SNSRecords")
+      case _                   => Fail(s"Found multiple SNSRecords")
     }
 
     for {
@@ -54,7 +53,10 @@ object Serialization {
     } yield notification
   }
 
-  def generateNotification(subject: String, content: Json): Try[Notification] = {
+  def generateNotification(
+      subject: String,
+      content: Json
+  ): Try[Notification] = {
     val hCursor = content.hcursor
     val parsingResult = for {
       sourceSystem <- hCursor.downField("sender").as[String]
@@ -66,19 +68,32 @@ object Serialization {
       channel <- parseRequestedChannel(rawChannel).toEither
       targets <- parseAllTargets(rawTargets).toEither
       actions <- rawActions.traverseT(parseAction).toEither
-    } yield Notification(subject, message, actions, targets, channel, sourceSystem, threadKey)
+    } yield Notification(
+      subject,
+      message,
+      actions,
+      targets,
+      channel,
+      sourceSystem,
+      threadKey
+    )
 
     parsingResult.toTry
   }
 
-  private[serialization] def parseRequestedChannel(channel: String): Try[RequestedChannel] = {
+  private[serialization] def parseRequestedChannel(
+      channel: String
+  ): Try[RequestedChannel] = {
     channel match {
-      case "email" => Success(Email)
-      case "hangouts" => Success(HangoutsChat)
-      case "all" => Success(All)
-      case "prefer email" => Success(Preferred(Email))
+      case "email"           => Success(Email)
+      case "hangouts"        => Success(HangoutsChat)
+      case "all"             => Success(All)
+      case "prefer email"    => Success(Preferred(Email))
       case "prefer hangouts" => Success(Preferred(HangoutsChat))
-      case _ => Fail(s"Parsing error: Unable to match RequestedChannel to known options")
+      case _                 =>
+        Fail(
+          s"Parsing error: Unable to match RequestedChannel to known options"
+        )
     }
   }
 
@@ -114,18 +129,23 @@ object Serialization {
     mappings.toTry
   }
 
-  private[serialization] def parseTarget(key: String, value: String): Try[Target] = {
+  private[serialization] def parseTarget(
+      key: String,
+      value: String
+  ): Try[Target] = {
     key match {
-      case "Stack" => Success(Stack(value))
-      case "Stage" => Success(Stage(value))
-      case "App" => Success(App(value))
-      case "AwsAccount" => Success(AwsAccount(value))
+      case "Stack"          => Success(Stack(value))
+      case "Stage"          => Success(Stage(value))
+      case "App"            => Success(App(value))
+      case "AwsAccount"     => Success(AwsAccount(value))
       case "GithubTeamSlug" => Success(GithubTeamSlug(value))
-      case _ => Fail(s"Unable to match keys to known targets")
+      case _                => Fail(s"Unable to match keys to known targets")
     }
   }
 
-  private[serialization] def parseAllTargets(jsonTargets: Json): Try[List[Target]] = {
+  private[serialization] def parseAllTargets(
+      jsonTargets: Json
+  ): Try[List[Target]] = {
     val c: HCursor = jsonTargets.hcursor
     val allTargets = for {
       key <- c.keys.map(k => k.toList).getOrElse(List.empty)
@@ -135,19 +155,24 @@ object Serialization {
 
     allTargets match {
       case _ :: _ => allTargets.traverseE(identity).toTry
-      case Nil => Fail(s"Parsing error: List of targets is empty")
+      case Nil    => Fail(s"Parsing error: List of targets is empty")
     }
   }
 
-  private[serialization] def parseContact(key: String, value: String): Try[Contact] = {
+  private[serialization] def parseContact(
+      key: String,
+      value: String
+  ): Try[Contact] = {
     key match {
-      case "email" => Success(EmailAddress(value))
+      case "email"    => Success(EmailAddress(value))
       case "hangouts" => Success(HangoutsRoom(value))
-      case _ => Fail(s"Unable to match keys to known contact methods")
+      case _          => Fail(s"Unable to match keys to known contact methods")
     }
   }
 
-  private[serialization] def parseAllContacts(jsonContacts: Json): Try[List[Contact]] = {
+  private[serialization] def parseAllContacts(
+      jsonContacts: Json
+  ): Try[List[Contact]] = {
     val c: HCursor = jsonContacts.hcursor
     val allContacts = for {
       key <- c.keys.map(k => k.toList).getOrElse(List.empty)
@@ -157,7 +182,7 @@ object Serialization {
 
     allContacts match {
       case _ :: _ => allContacts.traverseE(identity).toTry
-      case Nil => Fail(s"Parsing error: List of contacts is empty")
+      case Nil    => Fail(s"Parsing error: List of contacts is empty")
     }
   }
 }

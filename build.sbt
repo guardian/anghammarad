@@ -74,7 +74,12 @@ lazy val client = project
 
       "org.json" % "json" % "20260814",
       "com.typesafe.scala-logging" %% "scala-logging" % scalaLoggingVersion,
-      "org.scalatest" %% "scalatest" % scalaTestVersion % Test
+      "org.scalatest" %% "scalatest" % scalaTestVersion % Test,
+      "org.scalatestplus" %% "scalacheck-1-20" % "3.2.20.0" % Test,
+      // circe and cats-scalacheck must stay test dependencies, because otherwise
+      // every project that uses the client would also depend on circe and cats
+      "io.circe" %% "circe-parser" % circeVersion % Test,
+      "io.chrisdavenport" %% "cats-scalacheck" % "0.5.0" % Test
     ),
     assemblySettings
   )

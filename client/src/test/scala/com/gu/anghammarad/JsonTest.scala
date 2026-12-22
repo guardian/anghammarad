@@ -1,124 +1,150 @@
 package com.gu.anghammarad
 
-import com.gu.anghammarad.Json._
+import cats.syntax.traverse._
+import com.gu.anghammarad.Json.messageJson
 import com.gu.anghammarad.models._
-import org.scalatest.matchers.should.Matchers
+import io.circe.parser.parse
+import io.circe.{Json => CirceJson}
+import org.scalacheck.Arbitrary.arbitrary
+import org.scalacheck.Gen
+import org.scalacheck.cats.implicits._
+import org.scalatest.EitherValues
 import org.scalatest.freespec.AnyFreeSpec
+import org.scalatest.matchers.should.Matchers
+import org.scalatestplus.scalacheck.ScalaCheckPropertyChecks
 
-class JsonTest extends AnyFreeSpec with Matchers {
-  "targetJson" - {
-    "produces valid JSON for a Stack" in {
-      targetJson(List(Stack("stack"))) shouldEqual """{"Stack":"stack"}"""
-    }
+class JsonTest
+    extends AnyFreeSpec
+    with Matchers
+    with EitherValues
+    with ScalaCheckPropertyChecks {
 
-    "produces valid JSON for a Stage" in {
-      targetJson(List(Stage("stage"))) shouldEqual """{"Stage":"stage"}"""
-    }
+  private val channelNames = List[(RequestedChannel, String)](
+    Email -> "email",
+    HangoutsChat -> "hangouts",
+    All -> "all",
+    Preferred(Email) -> "prefer email",
+    Preferred(HangoutsChat) -> "prefer hangouts"
+  )
 
-    "produces valid JSON for an App" in {
-      targetJson(List(App("app"))) shouldEqual """{"App":"app"}"""
-    }
+  private val targetTypes = List[(String, String => Target)](
+    "Stack" -> (Stack(_)),
+    "Stage" -> (Stage(_)),
+    "App" -> (App(_)),
+    "AwsAccount" -> (AwsAccount(_)),
+    "GithubTeamSlug" -> (GithubTeamSlug(_))
+  )
 
-    "produces valid JSON for an AwsAccount" in {
-      targetJson(
-        List(AwsAccount("123456789"))
-      ) shouldEqual """{"AwsAccount":"123456789"}"""
-    }
+  private case class TargetField(key: String, value: String, target: Target)
 
-    "produces valid JSON for a GitHubTeamSlug" in {
-      targetJson(
-        List(GithubTeamSlug("my-team"))
-      ) shouldEqual """{"GithubTeamSlug":"my-team"}"""
-    }
+  /** At most one target of each type, with its expected JSON field. */
+  private val genTargetFields: Gen[List[TargetField]] =
+    for {
+      types <- Gen.someOf(targetTypes)
+      fields <- types.toList.traverse { case (key, builder) =>
+        arbitrary[String].map(str => TargetField(key, str, builder(str)))
+      }
+    } yield fields
 
-    "produces valid JSON for all" in {
-      targetJson(
+  "messageJson" - {
+    "produces the expected JSON structure" in {
+      val result = messageJson(
+        "message",
+        "source",
+        HangoutsChat,
         List(
           Stack("stack"),
           Stage("stage"),
           App("app"),
           AwsAccount("123456789"),
           GithubTeamSlug("my-team")
+        ),
+        List(
+          Action("cta1", "https://example.com/1"),
+          Action("cta2", "https://example.com/2")
         )
-      ) shouldEqual
-        """{"Stack":"stack","Stage":"stage","App":"app","AwsAccount":"123456789","GithubTeamSlug":"my-team"}"""
-    }
-  }
-
-  "actionsJson" - {
-    "produces correct JSON for an action" in {
-      actionJson(
-        List(Action("text", "https://example.com"))
-      ) shouldEqual """[{"cta":"text","url":"https://example.com"}]"""
-    }
-  }
-
-  "messageJson" - {
-    "sets message as provided" in {
-      messageJson("message", "source", All, Nil, Nil) should include(
-        """"message":"message""""
       )
+      parse(result).value.spaces2SortKeys shouldEqual parse("""{
+        "message": "message",
+        "sender": "source",
+        "channel": "hangouts",
+        "target": {
+          "Stack": "stack",
+          "Stage": "stage",
+          "App": "app",
+          "AwsAccount": "123456789",
+          "GithubTeamSlug": "my-team"
+        },
+        "actions": [
+          { "cta": "cta1", "url": "https://example.com/1" },
+          { "cta": "cta2", "url": "https://example.com/2" }
+        ]
+      }""").value.spaces2SortKeys
     }
 
-    "sets sender as provided" in {
-      messageJson("message", "source", All, Nil, Nil) should include(
-        """"sender":"source""""
-      )
-    }
-
-    "represents channel correctly" - {
-      "for 'All'" in {
-        messageJson("message", "source", All, Nil, Nil) should include(
-          """"channel":"all""""
-        )
-      }
-
-      "for 'Email'" in {
-        messageJson("message", "source", Email, Nil, Nil) should include(
-          """"channel":"email""""
-        )
-      }
-
-      "for 'HangoutsChat'" in {
-        messageJson("message", "source", HangoutsChat, Nil, Nil) should include(
-          """"channel":"hangouts""""
-        )
+    channelNames.foreach { case (channel, name) =>
+      s"represents the $channel channel as '$name'" in {
+        val json = parse(messageJson("message", "source", channel, Nil, Nil))
+        json.value.hcursor.get[String]("channel").value shouldEqual name
       }
     }
 
-    "includes target" in {
+    "passes through any text unchanged" in {
+      forAll(
+        (arbitrary[String], "message"),
+        (arbitrary[String], "source"),
+        (genTargetFields, "targetFields"),
+        (arbitrary[List[(String, String)]], "actionFields")
+      ) { (message, source, targetFields, actionFields) =>
+        val targets = targetFields.map(_.target)
+        val actions = actionFields.map { case (cta, url) => Action(cta, url) }
+
+        val result = messageJson(message, source, All, targets, actions)
+
+        val expected = CirceJson.obj(
+          "message" -> CirceJson.fromString(message),
+          "sender" -> CirceJson.fromString(source),
+          "channel" -> CirceJson.fromString("all"),
+          "target" -> CirceJson.fromFields(targetFields.map { field =>
+            field.key -> CirceJson.fromString(field.value)
+          }),
+          "actions" -> CirceJson.fromValues(actionFields.map {
+            case (cta, url) =>
+              CirceJson.obj(
+                "cta" -> CirceJson.fromString(cta),
+                "url" -> CirceJson.fromString(url)
+              )
+          })
+        )
+        parse(result).value.spaces2SortKeys shouldEqual expected.spaces2SortKeys
+      }
+    }
+
+    "uses the last target if there is more than one of the same type" in {
+      val targets = List(Stack("first"), Stack("last"))
+      val json = parse(messageJson("message", "source", All, targets, Nil))
+      json.value.hcursor
+        .downField("target")
+        .get[String]("Stack")
+        .value shouldEqual "last"
+    }
+
+    // Callers often use Throwable.getMessage as the message, which can be null
+    "represents null text as an empty string" in {
       val result = messageJson(
-        "message",
-        "source",
-        HangoutsChat,
-        List(Stack("stack-name"), App("app-name")),
-        Nil
+        null,
+        null,
+        All,
+        List(Stack(null)),
+        List(Action(null, null))
       )
-      result should (include("stack-name") and include("app-name"))
-    }
-
-    "includes actions" in {
-      val result = messageJson(
-        "message",
-        "source",
-        HangoutsChat,
-        Nil,
-        List(Action("cta1", "url1"), Action("cta2", "url2"))
-      )
-      result should (include("cta1") and include("url1"))
-      result should (include("cta2") and include("url2"))
-    }
-
-    "properly escapes input" - {
-      "quotes are escaped" in {
-        messageJson(
-          """Message with " <-quotes marks""",
-          "source system",
-          All,
-          Nil,
-          Nil
-        ) should include("""\"""")
-      }
+      parse(result).value.spaces2SortKeys shouldEqual parse("""{
+        "message": "",
+        "sender": "",
+        "channel": "all",
+        "target": { "Stack": "" },
+        "actions": [{ "cta": "", "url": "" }]
+      }""").value.spaces2SortKeys
     }
   }
 }

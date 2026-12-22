@@ -1,0 +1,18 @@
+{
+  "cards": [
+    {
+      "sections": [
+        {
+          "header": "subject",
+          "widgets": [
+            {
+              "textParagraph": {
+                "text": "message<br>\nThis message was sent by test via <a href=\"https://github.com/guardian/anghammarad\">Anghammarad</a>.<br>\n"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

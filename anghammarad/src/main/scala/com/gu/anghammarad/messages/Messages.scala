@@ -7,10 +7,9 @@ import com.vladsch.flexmark.html.HtmlRenderer
 import com.vladsch.flexmark.parser.Parser
 import com.vladsch.flexmark.util.data.MutableDataSet
 import com.vladsch.flexmark.util.misc.Extension
-import io.circe.Json
+import io.circe.{Json, Printer}
 
 import scala.jdk.CollectionConverters._
-import scala.collection.compat._
 
 object Messages {
   private val mdExtensions: List[Extension] = List(
@@ -114,7 +113,7 @@ object Messages {
     val messageWithAnghammaradNotice =
       notification.message ++ anghammaradNotice(notification)
 
-    val html = mdRenderer
+    val messageContent = mdRenderer
       .render(mdParser.parse(messageWithAnghammaradNotice))
       // hangouts chat supports a subset of tags that differs from the flexmark-generated HTML
       .replace("<strong>", "<b>")
@@ -124,58 +123,56 @@ object Messages {
       .replace("<p>", "")
       .replace("</p>", "<br>")
 
+    // Our messages are a text section and optional CTAs.
+    val sections =
+      Json.obj(
+        "header" -> Json.fromString(notification.subject),
+        "widgets" -> Json.arr(
+          Json.obj(
+            "textParagraph" -> Json.obj(
+              "text" -> Json.fromString(messageContent)
+            )
+          )
+        )
+      ) :: buttonSection(notification.actions).toList
+
     val json =
-      s"""{
-         |  "cards": [
-         |    {
-         |      "sections": [
-         |        {
-         |          "header": ${Json.fromString(notification.subject).noSpaces},
-         |          "widgets": [
-         |            {
-         |              "textParagraph": {
-         |                "text": ${Json.fromString(html).noSpaces}
-         |              }
-         |            }
-         |          ]
-         |        }${buttonJson(notification.actions)}
-         |      ]
-         |    }
-         |  ]
-         |}
-         |""".stripMargin
+      Json
+        .obj(
+          "cards" -> Json.arr(
+            Json.obj(
+              "sections" -> Json.fromValues(sections)
+            )
+          )
+        )
+        .printWith(Printer.spaces2.copy(colonLeft = ""))
+
     HangoutMessage(json, notification.threadKey)
   }
 
-  private def buttonJson(actions: List[Action]): String = {
+  private def buttonSection(actions: List[Action]): Option[Json] = {
     if (actions.isEmpty) {
-      ""
+      None
     } else {
-      s""",
-         |{
-         |  "widgets": [
-         |    {
-         |      "buttons": [
-         |        ${actions.map(textButtonJson).mkString(",")}
-         |      ]
-         |    }
-         |  ]
-         |}""".stripMargin
+      Some(
+        Json.obj(
+          "widgets" -> Json.arr(
+            Json.obj("buttons" -> Json.fromValues(actions.map(textButton)))
+          )
+        )
+      )
     }
   }
 
-  private def textButtonJson(action: Action): String = {
-    s"""{
-       |  "textButton": {
-       |    "text": ${Json.fromString(action.cta).noSpaces},
-       |    "onClick": {
-       |      "openLink": {
-       |        "url": ${Json.fromString(action.url).noSpaces}
-       |      }
-       |    }
-       |  }
-       |}
-       |""".stripMargin
+  private def textButton(action: Action): Json = {
+    Json.obj(
+      "textButton" -> Json.obj(
+        "text" -> Json.fromString(action.cta),
+        "onClick" -> Json.obj(
+          "openLink" -> Json.obj("url" -> Json.fromString(action.url))
+        )
+      )
+    )
   }
 
   private def anghammaradNotice(notification: Notification): String = {

@@ -16,6 +16,7 @@ modules:
   # - docker-in-docker  # (disabled by default)
   - scala  # (disabled by default)
   - node  # (disabled by default)
+  - github-copilot
 
 # Optional: Container image to use (defaults to latest ubuntu LTS)
 # image: "mcr.microsoft.com/devcontainers/base:ubuntu"

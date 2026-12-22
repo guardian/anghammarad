@@ -1,4 +1,4 @@
 java corretto-21.0.3.9.1
 sbt 1
 aqua:aws/aws-cli 2
-github:guardian/devenv 20261111-131338
+github:guardian/devenv 20261125-075550

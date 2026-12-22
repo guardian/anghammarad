@@ -2,7 +2,7 @@ package com.gu.anghammarad
 
 import com.gu.anghammarad.models._
 import com.typesafe.scalalogging.StrictLogging
-import org.json.JSONObject.{quote => quoteJson}
+import org.json.{JSONArray, JSONObject}
 
 object Json extends StrictLogging {
   private[anghammarad] def messageJson(
@@ -19,35 +19,40 @@ object Json extends StrictLogging {
       case Preferred(Email)        => "prefer email"
       case Preferred(HangoutsChat) => "prefer hangouts"
     }
-    s"""{
-       |  "message":${quoteJson(message)},
-       |  "sender":${quoteJson(sourceSystem)},
-       |  "channel":${quoteJson(channelStr)},
-       |  "target": ${targetJson(targets)},
-       |  "actions": ${actionJson(actions)}
-       |}""".stripMargin
+    new JSONObject()
+      .put("message", nullToEmpty(message))
+      .put("sender", nullToEmpty(sourceSystem))
+      .put("channel", channelStr)
+      .put("target", targetJson(targets))
+      .put("actions", actionsJson(actions))
+      .toString
   }
 
-  private[anghammarad] def targetJson(targets: List[Target]): String = {
-    def targetJsonString(key: String, value: String) =
-      s""""$key":${quoteJson(value)}"""
-    val kvpairs = targets
-      .map {
-        case Stack(stack)           => targetJsonString("Stack", stack)
-        case Stage(stage)           => targetJsonString("Stage", stage)
-        case App(app)               => targetJsonString("App", app)
-        case AwsAccount(awsAccount) =>
-          targetJsonString("AwsAccount", awsAccount)
-        case GithubTeamSlug(gitHubTeamSlug) =>
-          targetJsonString("GithubTeamSlug", gitHubTeamSlug)
+  private def targetJson(targets: List[Target]): JSONObject =
+    targets.foldLeft(new JSONObject()) { (json, target) =>
+      val (key, value) = target match {
+        case Stack(stack)                   => "Stack" -> stack
+        case Stage(stage)                   => "Stage" -> stage
+        case App(app)                       => "App" -> app
+        case AwsAccount(awsAccount)         => "AwsAccount" -> awsAccount
+        case GithubTeamSlug(githubTeamSlug) =>
+          "GithubTeamSlug" -> githubTeamSlug
       }
-      .mkString(",")
-    s"{$kvpairs}"
-  }
+      json.put(key, nullToEmpty(value))
+    }
 
-  private[anghammarad] def actionJson(actions: List[Action]): String = {
-    def actionJsonString(action: Action) =
-      s"""{"cta":${quoteJson(action.cta)},"url":${quoteJson(action.url)}}"""
-    "[" + actions.map(action => actionJsonString(action)).mkString(",") + "]"
-  }
+  private def actionsJson(actions: List[Action]): JSONArray =
+    actions.foldLeft(new JSONArray()) { (json, action) =>
+      json.put(
+        new JSONObject()
+          .put("cta", nullToEmpty(action.cta))
+          .put("url", nullToEmpty(action.url))
+      )
+    }
+
+  /** JSONObject leaves out fields that are null, but Anghammarad rejects
+    * messages with missing fields.
+    */
+  private def nullToEmpty(text: String): String =
+    Option(text).getOrElse("")
 }

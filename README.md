@@ -72,6 +72,14 @@ This will use `Anhammarad.notify` from the client project, allowing you to test 
 
 Follow the instructions in the [node client README](./anghammarad-client-node/README.md).
 
+## Formatting
+
+The Scala code and sbt files are formatted with scalafmt, and CI fails if any of them are not. To format everything, run:
+
+```shell
+sbt scalafmtAll scalafmtSbt
+```
+
 ## Releasing the Scala client
 
 This repo uses [`gha-scala-library-release-workflow`](https://github.com/guardian/gha-scala-library-release-workflow)

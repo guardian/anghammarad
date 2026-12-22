@@ -136,15 +136,16 @@ object Messages {
         )
       ) :: buttonSection(notification.actions).toList
 
+    val cards =
+      "cards" -> Json.arr(Json.obj("sections" -> Json.fromValues(sections)))
+    val thread = notification.threadKey.map { threadKey =>
+      "thread" -> Json.obj("threadKey" -> Json.fromString(threadKey))
+    }
+
     val json =
       Json
-        .obj(
-          "cards" -> Json.arr(
-            Json.obj(
-              "sections" -> Json.fromValues(sections)
-            )
-          )
-        )
+        // build our JSON object from the "cards" data and the optional thread-key
+        .fromFields(cards :: thread.toList)
         .printWith(Printer.spaces2.copy(colonLeft = ""))
 
     HangoutMessage(json, notification.threadKey)
